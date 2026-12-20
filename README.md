@@ -1,6 +1,10 @@
 # AIoT Smart Recycling System
 
-Raspberry Pi 5 기반 쓰레기 분리수거 안내 시스템입니다. 초음파 센서가 물체 접근을 감지하면 CSI 카메라가 이미지를 캡처하고, YOLO waste classification 모델로 결과를 추론합니다. 최종 라벨은 평가 기준에 맞춰 `general`, `plastic`, `bottle`, `can` 네 가지로 정규화되며, LCD와 SG90 서보 포인터로 분리수거 방향을 안내합니다.
+Raspberry Pi 5에 물체를 가까이 대면 초음파 센서가 접근을 감지하고 CSI 카메라로 사진을 찍습니다. YOLO의 분류 결과를 일반 쓰레기·플라스틱·병·캔으로 구분해 LCD에 안내를 띄우고, 서보 모터로 화살표를 돌려 배출 위치를 가리킵니다.
+
+예를 들어 캔으로 분류하면 LCD에 `CAN / METAL`과 `EMPTY CAN`을 표시하고, 기본 설정에서 포인터는 120°로 움직입니다. 보드 없이 확인하려면 [설정 파일](config.py)의 `MOCK_MODE`를 `True`로 바꾸고 [샘플 이미지](sample_images/can.jpg)로 실행하세요.
+
+[Mock mode](#mock-mode) · [Hardware setup](#raspberry-pi-setup) · [Class mapping](#evaluation-classes) · [Pointer angles](#servo-pointer-angles)
 
 ## Current Status
 
@@ -265,29 +269,22 @@ cp runs/train/waste4_can_finetune/weights/best.pt models/trash-best.pt
 
 ## Deployment To Raspberry Pi
 
-Mac to Pi:
+Run these commands from the project root on your computer. Set `PI_USER` and `PI_HOST` to the SSH account and hostname of your Pi. Check the host fingerprint before accepting a new SSH connection.
 
 ```bash
-rsync -av --delete \
+ssh "${PI_USER:?Set PI_USER}@${PI_HOST:?Set PI_HOST}" 'mkdir -p ~/trash'
+rsync -av \
   --exclude '.git' \
   --exclude '__pycache__' \
-  --exclude '**/__pycache__' \
   --exclude '.venv' \
   --exclude 'venv' \
   --exclude '.DS_Store' \
   --exclude 'captures' \
   --exclude 'data/detection_log.csv' \
-  /Users/lee/iot/trash/ aiot@192.168.0.56:~/trash/
+  ./ "${PI_USER:?Set PI_USER}@${PI_HOST:?Set PI_HOST}:~/trash/"
 ```
 
-If SSH needs the known-hosts workaround:
-
-```bash
-ssh -o IPQoS=none \
-  -o StrictHostKeyChecking=accept-new \
-  -o UserKnownHostsFile=/tmp/trash_known_hosts \
-  aiot@192.168.0.56
-```
+This copies the project into `~/trash/` without removing files that exist only on the Pi. Check `MOCK_MODE` in `config.py` before starting the hardware.
 
 ## Logs
 
